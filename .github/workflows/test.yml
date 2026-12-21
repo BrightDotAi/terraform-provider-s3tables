@@ -67,3 +67,16 @@ jobs:
       - run: go mod download
       - run: go test -v -cover ./internal/provider/
         timeout-minutes: 10
+
+  # The one check branch protection requires (`ci-result / check`). It always runs, waits for every job above, and fails
+  # when any of them failed or was cancelled. None of the jobs has an `if:` of its own, so none is skipped by design:
+  # a skipped `build`, `generate` or `test` can only mean an upstream job failed (`test` needs `build`), so all of them
+  # are in `required-jobs`.
+  ci-result:
+    needs: [build, generate, test]
+    if: always()
+    # No tag of github-workflows is referenced elsewhere in this repo; v0 is not published yet, so pin the release SHA.
+    uses: BrightDotAi/github-workflows/.github/workflows/ci-result.yaml@3a766620a42a88b81c59f411c736fbc460b0431c # v0.88.0
+    with:
+      results: ${{ toJSON(needs) }}
+      required-jobs: build generate test
